@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Кабинет клиники — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">{{ clinic.name }}</h1>
+        <p class="text-muted mb-0">Личный кабинет медицинской организации</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'accounts:clinic_profile' %}" class="btn btn-outline-primary">Профиль клиники</a>
+        <a href="{% url 'catalog:clinic_services_manage' %}" class="btn btn-mc-accent">Управление услугами</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Активных услуг</div>
+            <div class="fs-3 fw-bold text-mc-primary">{{ stats.services_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Заявок пациентов</div>
+            <div class="fs-3 fw-bold text-mc-accent">{{ stats.apps_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Услуг подтверждено</div>
+            <div class="fs-3 fw-bold text-mc-primary">{{ stats.confirmed_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Получено выплат (демо)</div>
+            <div class="fs-4 fw-bold text-mc-accent">{{ stats.total_payout_sum|floatformat:2 }} сом</div>
+        </div>
+    </div>
+</div>
+
+<div class="mc-card overflow-hidden">
+    <div class="p-3 border-bottom bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 fw-bold mb-0">Кредитные заявки пациентов клиники</h2>
+        <form method="get" class="d-flex gap-2">
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Все статусы</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Пациент</th>
+                <th>Услуга</th>
+                <th>Сумма кредита</th>
+                <th>Статус заявки</th>
+                <th>Оказание услуги</th>
+                <th class="text-end">Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for app in applications %}
+                <tr>
+                    <td>#{{ app.pk }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ app.applicant_full_name }}</div>
+                        <div class="small text-muted">{{ app.applicant_phone }}</div>
+                    </td>
+                    <td>{{ app.service.name }}</td>
+                    <td class="fw-semibold">{{ app.requested_amount|floatformat:0 }} сом</td>
+                    <td><span class="badge bg-{{ app.status_badge_class }}">{{ app.get_status_display }}</span></td>
+                    <td>
+                        {% if app.clinic_service_confirmed %}
+                            <span class="badge bg-success">Подтверждено</span>
+                        {% elif app.status == 'contract_signed' %}
+                            <span class="badge bg-warning text-dark">Требуется подтверждение</span>
+                        {% else %}
+                            <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'credits:clinic_application_detail' app.pk %}" class="btn btn-outline-primary btn-sm">
+                            Подробнее
+                        </a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Заявок в вашу клинику пока нет.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

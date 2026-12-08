@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — МедКредит{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="mc-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <h1 class="h4 fw-bold text-mc-primary">Регистрация в системе</h1>
+                <p class="text-muted small mb-0">
+                    Выберите вашу роль: пациент или медицинская организация. Учётные записи сотрудников банка и администраторов создаются администратором.
+                </p>
+            </div>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">
+                        {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="{{ form.role.id_for_label }}">{{ form.role.label }}</label>
+                    {{ form.role }}
+                    {% if form.role.errors %}
+                        <div class="text-danger small mt-1">{{ form.role.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <div class="text-danger small mt-1">{{ form.username.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+                        {{ form.phone }}
+                        {% if form.phone.errors %}
+                            <div class="text-danger small mt-1">{{ form.phone.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="{{ form.display_name.id_for_label }}" id="display-name-label">{{ form.display_name.label }}</label>
+                    {{ form.display_name }}
+                    {% if form.display_name.errors %}
+                        <div class="text-danger small mt-1">{{ form.display_name.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}
+                        <div class="text-danger small mt-1">{{ form.email.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div id="clinic-extra-fields" class="row d-none">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label" for="{{ form.clinic_city.id_for_label }}">{{ form.clinic_city.label }}</label>
+                        {{ form.clinic_city }}
+                    </div>
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label" for="{{ form.clinic_address.id_for_label }}">{{ form.clinic_address.label }}</label>
+                        {{ form.clinic_address }}
+                        {% if form.clinic_address.errors %}
+                            <div class="text-danger small mt-1">{{ form.clinic_address.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="{{ form.password1.id_for_label }}">{{ form.password1.label }}</label>
+                        {{ form.password1 }}
+                        {% if form.password1.errors %}
+                            <div class="text-danger small mt-1">{{ form.password1.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label" for="{{ form.password2.id_for_label }}">{{ form.password2.label }}</label>
+                        {{ form.password2 }}
+                        {% if form.password2.errors %}
+                            <div class="text-danger small mt-1">{{ form.password2.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-mc-accent w-100 py-2 fw-semibold">Создать аккаунт</button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top small">
+                Уже зарегистрированы? <a href="{% url 'accounts:login' %}" class="text-mc-primary fw-semibold">Войти</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const roleSelect = document.getElementById('{{ form.role.id_for_label }}');
+    const clinicFields = document.getElementById('clinic-extra-fields');
+    const nameLabel = document.getElementById('display-name-label');
+
+    function toggleClinicFields() {
+        if (!roleSelect) return;
+        const isClinic = roleSelect.value === 'clinic';
+        clinicFields.classList.toggle('d-none', !isClinic);
+        if (nameLabel) {
+            nameLabel.textContent = isClinic ? 'Название медицинской организации' : 'ФИО пациента';
+        }
+    }
+
+    if (roleSelect) {
+        roleSelect.addEventListener('change', toggleClinicFields);
+        toggleClinicFields();
+    }
+})();
+</script>
+{% endblock %}

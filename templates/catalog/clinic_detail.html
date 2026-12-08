@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ clinic.name }} — МедКредит{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'catalog:clinics_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Все клиники
+    </a>
+</div>
+
+<div class="mc-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <span class="badge bg-teal mb-2">{{ clinic.specialty|default:"Медицинская организация" }}</span>
+            <h1 class="h3 fw-bold text-mc-primary mb-2">{{ clinic.name }}</h1>
+            <p class="text-muted mb-3">{{ clinic.description|default:"Надёжный медицинский партнёр программы МедКредит." }}</p>
+            <div class="d-flex flex-wrap gap-4 small">
+                <span><i class="bi bi-geo-alt text-mc-accent me-1"></i>{{ clinic.city }}, {{ clinic.address }}</span>
+                <span><i class="bi bi-telephone text-mc-accent me-1"></i>{{ clinic.phone }}</span>
+                {% if clinic.email %}
+                    <span><i class="bi bi-envelope text-mc-accent me-1"></i>{{ clinic.email }}</span>
+                {% endif %}
+                {% if clinic.license_number %}
+                    <span><i class="bi bi-patch-check text-mc-accent me-1"></i>Лицензия: {{ clinic.license_number }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h4 fw-bold text-mc-primary mb-3">Услуги клиники</h2>
+<div class="row g-3">
+    {% for service in services %}
+        <div class="col-md-6 col-lg-4">
+            <div class="mc-card p-4 h-100 d-flex flex-column">
+                {% if service.category %}
+                    <div class="small text-mc-accent fw-semibold mb-1">{{ service.category }}</div>
+                {% endif %}
+                <h3 class="h6 fw-bold mb-2">{{ service.name }}</h3>
+                <p class="small text-muted flex-grow-1 mb-3">{{ service.description|default:"Подробности уточняются в клинике." }}</p>
+                {% if service.duration_info %}
+                    <div class="small text-muted mb-2"><i class="bi bi-clock me-1"></i>{{ service.duration_info }}</div>
+                {% endif %}
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                    <span class="fw-bold text-mc-primary fs-5">{{ service.price|floatformat:0 }} сом</span>
+                    <div class="d-flex gap-1">
+                        <a href="{% url 'credits:calculator' %}?service={{ service.pk }}" class="btn btn-outline-secondary btn-sm">Расчёт</a>
+                        {% if user.is_authenticated and user.is_patient %}
+                            <a href="{% url 'credits:application_create' %}?service={{ service.pk }}" class="btn btn-mc-accent btn-sm">Заявка</a>
+                        {% elif not user.is_authenticated %}
+                            <a href="{% url 'accounts:login' %}" class="btn btn-mc-primary btn-sm">Оформить</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="mc-card p-4 text-center text-muted">У данной клиники пока нет активных услуг.</div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

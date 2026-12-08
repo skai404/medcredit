@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Кредитный калькулятор — МедКредит{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="mb-4">
+            <h1 class="h3 fw-bold text-mc-primary mb-1">Кредитный калькулятор (аннуитетные платежи)</h1>
+            <p class="text-muted mb-0">Мгновенный расчёт ежемесячного платежа, общей суммы выплат и переплаты без перезагрузки страницы</p>
+        </div>
+
+        {% if service %}
+            <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <strong>Выбранная услуга:</strong> {{ service.name }} ({{ service.clinic.name }}) —
+                    <span class="fw-bold">{{ service.price|floatformat:0 }} сом</span>
+                </div>
+                <a href="{% url 'catalog:services_list' %}" class="btn btn-sm btn-outline-primary">Выбрать другую</a>
+            </div>
+        {% endif %}
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="mc-card p-4 h-100">
+                    <h2 class="h6 fw-bold text-mc-primary mb-3">Параметры кредита</h2>
+
+                    <div id="calc-error" class="alert alert-warning py-2 small d-none">
+                        Проверьте корректность значений: сумма от 1 000 сом, ставка 0–100%, срок 1–120 мес.
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="calc-amount" class="form-label fw-medium">Сумма кредита (сом)</label>
+                        <input type="number" id="calc-amount" class="form-control form-control-lg"
+                               value="{{ initial_amount }}" min="1000" step="500">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="calc-rate" class="form-label fw-medium">Годовая процентная ставка (%)</label>
+                        <input type="number" id="calc-rate" class="form-control form-control-lg"
+                               value="{{ initial_rate }}" min="0" max="100" step="0.5">
+                        <div class="form-text">Стандартная ставка партнёрской программы — 18% годовых.</div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="calc-term" class="form-label fw-medium">Срок кредита (в месяцах)</label>
+                        <input type="number" id="calc-term" class="form-control form-control-lg"
+                               value="{{ initial_term }}" min="1" max="120" step="1">
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('calc-term').value=6;document.getElementById('calc-term').dispatchEvent(new Event('input'));">6 мес.</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('calc-term').value=12;document.getElementById('calc-term').dispatchEvent(new Event('input'));">12 мес.</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('calc-term').value=24;document.getElementById('calc-term').dispatchEvent(new Event('input'));">24 мес.</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('calc-term').value=36;document.getElementById('calc-term').dispatchEvent(new Event('input'));">36 мес.</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="mc-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h2 class="h6 fw-bold text-mc-primary mb-3">Результаты расчёта</h2>
+
+                        <div class="p-3 rounded-3 mb-3" style="background-color: #e6f7f7;">
+                            <div class="small text-muted">Ежемесячный аннуитетный платёж</div>
+                            <div id="res-monthly" class="fs-2 fw-bold text-mc-accent">—</div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <div class="p-3 rounded-3 bg-light border">
+                                    <div class="small text-muted">Общая сумма выплат</div>
+                                    <div id="res-total" class="fs-5 fw-bold text-mc-primary">—</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 rounded-3 bg-light border">
+                                    <div class="small text-muted">Переплата по процентам</div>
+                                    <div id="res-overpayment" class="fs-5 fw-bold text-dark">—</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        {% if user.is_authenticated and user.is_patient %}
+                            <a id="calc-apply-link"
+                               data-base-url="{% url 'credits:application_create' %}"
+                               data-service-id="{% if service %}{{ service.pk }}{% endif %}"
+                               href="{% url 'credits:application_create' %}"
+                               class="btn btn-mc-primary btn-lg w-100">
+                                Оформить заявку с этими условиями
+                            </a>
+                        {% elif not user.is_authenticated %}
+                            <a href="{% url 'accounts:register' %}" class="btn btn-mc-accent btn-lg w-100">
+                                Зарегистрироваться и подать заявку
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/calculator.js' %}"></script>
+{% endblock %}

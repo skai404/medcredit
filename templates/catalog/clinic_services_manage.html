@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Услуги клиники — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Управление услугами</h1>
+        <p class="text-muted mb-0">{{ clinic.name }}</p>
+    </div>
+    <a href="{% url 'catalog:clinic_service_create' %}" class="btn btn-mc-accent">
+        <i class="bi bi-plus-lg me-1"></i>Добавить услугу
+    </a>
+</div>
+
+<div class="mc-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>Название услуги</th>
+                <th>Категория</th>
+                <th>Стоимость</th>
+                <th>Статус</th>
+                <th class="text-end">Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for service in services %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ service.name }}</div>
+                        <div class="small text-muted">{{ service.description|truncatechars:80 }}</div>
+                    </td>
+                    <td class="small">{{ service.category|default:"—" }}</td>
+                    <td class="fw-semibold">{{ service.price|floatformat:2 }} сом</td>
+                    <td>
+                        {% if service.is_active %}
+                            <span class="badge bg-success">Активна</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Скрыта</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{% url 'catalog:clinic_service_edit' service.pk %}" class="btn btn-outline-primary btn-sm">
+                                Редактировать
+                            </a>
+                            <form method="post" action="{% url 'catalog:clinic_service_delete' service.pk %}"
+                                  onsubmit="return confirm('Удалить услугу «{{ service.name|escapejs }}»?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">У вашей клиники пока нет добавленных услуг.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

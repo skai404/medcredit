@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Заявка #{{ application.pk }} — Сотрудник банка{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Рассмотрение заявки #{{ application.pk }}</h1>
+        <p class="text-muted mb-0">Подана {{ application.submitted_at|default:application.created_at|date:"d.m.Y H:i" }}</p>
+    </div>
+    <a href="{% url 'credits:bank_dashboard' %}" class="btn btn-outline-secondary btn-sm">&larr; К очереди заявок</a>
+</div>
+
+<div class="row g-4">
+    <!-- Левая колонка: анкета, документы, скоринг -->
+    <div class="col-lg-7">
+        <div class="mc-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold text-mc-primary mb-0">Данные заявителя и кредита</h2>
+                <span class="badge bg-{{ application.status_badge_class }} fs-6">{{ application.get_status_display }}</span>
+            </div>
+            <table class="table table-borderless table-sm mb-0">
+                <tr><td class="text-muted" style="width: 42%;">ФИО заявителя:</td><td class="fw-semibold">{{ application.applicant_full_name }}</td></tr>
+                <tr><td class="text-muted">Телефон:</td><td>{{ application.applicant_phone }}</td></tr>
+                <tr><td class="text-muted">Паспорт (тест):</td><td>{{ application.applicant_passport|default:"—" }}</td></tr>
+                <tr><td class="text-muted">Ежемесячный доход:</td><td class="fw-semibold">{{ application.monthly_income|floatformat:2 }} сом</td></tr>
+                <tr><td class="text-muted">Клиника:</td><td>{{ application.clinic.name }}</td></tr>
+                <tr><td class="text-muted">Медицинская услуга:</td><td>{{ application.service.name }} (прайс: {{ application.service_price|floatformat:2 }} сом)</td></tr>
+                <tr><td class="text-muted">Запрашиваемая сумма:</td><td class="fw-bold text-mc-primary">{{ application.requested_amount|floatformat:2 }} сом</td></tr>
+                <tr><td class="text-muted">Срок / Ставка:</td><td>{{ application.term_months }} мес. под {{ application.interest_rate }}% годовых</td></tr>
+                {% if application.patient_comment %}
+                    <tr><td class="text-muted">Комментарий пациента:</td><td>{{ application.patient_comment }}</td></tr>
+                {% endif %}
+            </table>
+        </div>
+
+        <!-- Упрощённый скоринг -->
+        <div class="mc-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold text-mc-primary mb-0">Упрощённый кредитный скоринг (демо)</h2>
+                <span class="badge bg-{{ application.scoring_badge_class }} fs-6">
+                    {{ application.scoring_score }} / 100 &bull; {{ application.get_scoring_recommendation_display }}
+                </span>
+            </div>
+            <p class="small mb-2">{{ application.scoring_notes }}</p>
+            <div class="small text-muted">
+                Скоринг носит демонстрационный характер; окончательное решение принимает сотрудник банка.
+            </div>
+        </div>
+
+        <!-- Прикреплённые документы -->
+        <div class="mc-card p-4">
+            <h2 class="h6 fw-bold text-mc-primary mb-3">Прикреплённые документы</h2>
+            <ul class="list-group list-group-flush">
+                {% if application.document %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-paperclip me-1"></i>Основной документ заявителя</span>
+                        <a href="{% url 'credits:download_main_doc' application.pk %}" target="_blank" class="btn btn-outline-primary btn-sm">Открыть</a>
+                    </li>
+                {% endif %}
+                {% for doc in extra_documents %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-file-earmark me-1"></i>{{ doc.title }} <small class="text-muted">({{ doc.uploaded_at|date:"d.m.Y" }})</small></span>
+                        <a href="{% url 'credits:download_extra_doc' application.pk doc.pk %}" target="_blank" class="btn btn-outline-primary btn-sm">Открыть</a>
+                    </li>
+                {% endfor %}
+                {% if not application.document and not extra_documents %}
+                    <li class="list-group-item px-0 text-muted small">Документы не прикреплены (необязательно для демонстрации).</li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Правая колонка: решения, договор и выплата клинике -->
+    <div class="col-lg-5">
+        {% if can_decide %}
+            <div class="mc-card p-4 mb-4">
+                <h2 class="h6 fw-bold text-mc-primary mb-3">Принятие решения по заявке</h2>
+
+                <!-- Одобрить -->
+                <form method="post" action="{% url 'credits:bank_approve_application' application.pk %}" class="mb-4 pb-3 border-bottom">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">{{ approve_form.interest_rate.label }}</label>
+                        {{ approve_form.interest_rate }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">{{ approve_form.bank_comment.label }}</label>
+                        {{ approve_form.bank_comment }}
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check-circle me-1"></i>Одобрить заявку и сформировать договор
+                    </button>
+                </form>
+
+                <!-- Запросить документы -->
+                <form method="post" action="{% url 'credits:bank_request_documents' application.pk %}" class="mb-4 pb-3 border-bottom">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">{{ docs_form.bank_comment.label }}</label>
+                        {{ docs_form.bank_comment }}
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100">
+                        <i class="bi bi-file-earmark-plus me-1"></i>Запросить дополнительные документы
+                    </button>
+                </form>
+
+                <!-- Отклонить -->
+                <form method="post" action="{% url 'credits:bank_reject_application' application.pk %}">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">{{ reject_form.rejection_reason.label }}</label>
+                        {{ reject_form.rejection_reason }}
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                        <i class="bi bi-x-circle me-1"></i>Отклонить заявку
+                    </button>
+                </form>
+            </div>
+        {% endif %}
+
+        <!-- Договор и график -->
+        <div class="mc-card p-4 mb-4">
+            <h2 class="h6 fw-bold text-mc-primary mb-3">Договор и график платежей</h2>
+            {% if contract %}
+                <p class="small mb-2"><strong>Договор:</strong> № {{ contract.contract_number }}</p>
+                <p class="small mb-2"><strong>Ежемесячный платёж:</strong> {{ contract.monthly_payment|floatformat:2 }} сом</p>
+                <p class="small mb-3">
+                    <strong>Подтверждён пациентом:</strong>
+                    {% if contract.is_signed %}
+                        <span class="badge bg-success">Да ({{ contract.signed_at|date:"d.m.Y" }})</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Ожидается</span>
+                    {% endif %}
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'credits:contract_detail' contract.pk %}" class="btn btn-outline-primary btn-sm">Открыть договор</a>
+                    {% if contract.is_signed %}
+                        <a href="{% url 'credits:payment_schedule' contract.pk %}" class="btn btn-mc-accent btn-sm">График платежей</a>
+                    {% endif %}
+                </div>
+            {% elif application.status == 'approved' %}
+                <form method="post" action="{% url 'credits:bank_generate_contract' application.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-mc-primary w-100">Сформировать кредитный договор</button>
+                </form>
+            {% elif application.status == 'rejected' %}
+                <div class="alert alert-danger small mb-0">
+                    <strong>Заявка отклонена:</strong> {{ application.rejection_reason }}
+                </div>
+            {% else %}
+                <p class="small text-muted mb-0">Договор будет сформирован после одобрения заявки.</p>
+            {% endif %}
+        </div>
+
+        <!-- Выплата клинике -->
+        <div class="mc-card p-4">
+            <h2 class="h6 fw-bold text-mc-primary mb-3">Выплата медицинской организации</h2>
+            <p class="small mb-2">
+                <strong>Оказание услуги клиникой:</strong>
+                {% if application.clinic_service_confirmed %}
+                    <span class="badge bg-success">Подтверждено ({{ application.clinic_confirmed_at|date:"d.m.Y H:i" }})</span>
+                {% else %}
+                    <span class="badge bg-secondary">Не подтверждено</span>
+                {% endif %}
+            </p>
+
+            {% if payout %}
+                <div class="alert alert-success small mb-0">
+                    <div><strong>Выплата выполнена (демо)</strong></div>
+                    <div>Поручение: <code>{{ payout.payout_reference }}</code></div>
+                    <div>Сумма: {{ payout.amount|floatformat:2 }} сом</div>
+                    <div>Дата: {{ payout.created_at|date:"d.m.Y H:i" }}</div>
+                </div>
+            {% elif can_payout %}
+                <form method="post" action="{% url 'credits:bank_confirm_payout' application.pk %}">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <input type="text" name="note" class="form-control form-control-sm"
+                               placeholder="Примечание к выплате (необязательно)">
+                    </div>
+                    <button type="submit" class="btn btn-mc-accent w-100">
+                        <i class="bi bi-cash-coin me-1"></i>Подтвердить выплату клинике ({{ application.requested_amount|floatformat:0 }} сом)
+                    </button>
+                </form>
+            {% else %}
+                <p class="small text-muted mb-0">
+                    Выплата становится доступной после подписания договора пациентом и подтверждения оказания услуги клиникой.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

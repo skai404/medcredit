@@ -1,0 +1,178 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}МедКредит — кредитование медицинских услуг{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark mc-navbar sticky-top">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="{% url 'home' %}">
+            <span class="mc-brand-badge"><i class="bi bi-heart-pulse-fill"></i></span>
+            МедКредит
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Меню">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+                       href="{% url 'home' %}">Главная</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'clinics' in request.resolver_match.url_name %}active{% endif %}"
+                       href="{% url 'catalog:clinics_list' %}">Клиники</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'services_list' %}active{% endif %}"
+                       href="{% url 'catalog:services_list' %}">Услуги</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'calculator' %}active{% endif %}"
+                       href="{% url 'credits:calculator' %}">Калькулятор</a>
+                </li>
+
+                {% if user.is_authenticated %}
+                    {% if user.is_patient %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'credits:patient_dashboard' %}">Мои заявки</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'credits:application_create' %}">Подать заявку</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'credits:patient_payments_history' %}">Платежи</a>
+                        </li>
+                    {% elif user.is_clinic %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'credits:clinic_dashboard' %}">Кабинет клиники</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'catalog:clinic_services_manage' %}">Мои услуги</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'credits:clinic_payouts_list' %}">Выплаты</a>
+                        </li>
+                    {% elif user.is_bank_officer %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'credits:bank_dashboard' %}">Очередь заявок</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'credits:bank_statistics' %}">Статистика</a>
+                        </li>
+                    {% elif user.is_system_admin %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:admin_dashboard' %}">Панель администратора</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:admin_users_list' %}">Пользователи</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:admin_clinics_list' %}">Все клиники</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:admin_applications_list' %}">Все заявки</a>
+                        </li>
+                    {% endif %}
+                {% endif %}
+            </ul>
+
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+                {% if user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-1" href="#" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle"></i>
+                            <span>{{ user.get_full_name|default:user.username }}</span>
+                            <span class="badge bg-teal ms-1">{{ user.get_role_display }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{% url 'accounts:dashboard_redirect' %}">
+                                    <i class="bi bi-speedometer2 me-2"></i>Личный кабинет
+                                </a>
+                            </li>
+                            {% if user.is_patient %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'accounts:patient_profile' %}">
+                                        <i class="bi bi-person-lines-fill me-2"></i>Мой профиль
+                                    </a>
+                                </li>
+                            {% elif user.is_clinic %}
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'accounts:clinic_profile' %}">
+                                        <i class="bi bi-hospital me-2"></i>Профиль клиники
+                                    </a>
+                                </li>
+                            {% elif user.is_system_admin %}
+                                <li>
+                                    <a class="dropdown-item" href="/django-admin/">
+                                        <i class="bi bi-gear me-2"></i>Django Admin
+                                    </a>
+                                </li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{% url 'accounts:logout' %}" class="px-2">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item text-danger rounded">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Выйти
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="btn btn-outline-light btn-sm px-3" href="{% url 'accounts:login' %}">Войти</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-mc-accent btn-sm px-3" href="{% url 'accounts:register' %}">Регистрация</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="py-4">
+    <div class="container">
+        {% if messages %}
+            <div class="mb-3">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+</main>
+
+<footer class="mc-footer py-4 mt-auto">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <div>
+            <strong>ИС «МедКредит»</strong> — учебный проект системы целевого кредитования медицинских услуг в КР.
+        </div>
+        <div class="text-muted small">
+            КГТУ им. И. Раззакова &bull; Все расчёты и платежи носят демонстрационный характер.
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

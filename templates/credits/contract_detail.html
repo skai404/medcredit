@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Кредитный договор № {{ contract.contract_number }} — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+    <div class="d-flex gap-2">
+        {% if user.is_patient %}
+            <a href="{% url 'credits:patient_application_detail' application.pk %}" class="btn btn-outline-secondary btn-sm">
+                &larr; К заявке
+            </a>
+        {% elif user.is_bank_officer %}
+            <a href="{% url 'credits:bank_application_detail' application.pk %}" class="btn btn-outline-secondary btn-sm">
+                &larr; К заявке
+            </a>
+        {% endif %}
+        {% if contract.is_signed %}
+            <a href="{% url 'credits:payment_schedule' contract.pk %}" class="btn btn-mc-accent btn-sm">
+                <i class="bi bi-calendar3 me-1"></i>График платежей
+            </a>
+        {% endif %}
+    </div>
+    <button type="button" onclick="window.print()" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-printer me-1"></i>Печать договора
+    </button>
+</div>
+
+<div class="contract-sheet shadow-sm">
+    <div class="text-center border-bottom pb-3 mb-4">
+        <div class="small text-uppercase text-muted">Информационная система целевого медицинского кредитования</div>
+        <h1 class="h4 fw-bold text-mc-primary mt-1 mb-1">КРЕДИТНЫЙ ДОГОВОР № {{ contract.contract_number }}</h1>
+        <div class="small text-muted">г. Бишкек &bull; Дата оформления: {{ contract.created_at|date:"d.m.Y" }}</div>
+    </div>
+
+    <p class="mb-3">
+        Настоящий демонстрационный кредитный договор заключён в информационной системе «МедКредит» между Банком-партнёром (Кредитор) и гражданином <strong>{{ contract.patient_name }}</strong>
+        {% if contract.patient_passport %}(паспорт № {{ contract.patient_passport }}){% endif %} (Заёмщик) о предоставлении целевого потребительского кредита на оплату медицинских услуг.
+    </p>
+
+    <h2 class="h6 fw-bold text-mc-primary mt-4 mb-2">1. Основные условия договора</h2>
+    <table class="table table-bordered table-sm mb-4">
+        <tbody>
+        <tr>
+            <th class="bg-light" style="width: 42%;">Номер договора</th>
+            <td>{{ contract.contract_number }}</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Заёмщик (пациент)</th>
+            <td>{{ contract.patient_name }}</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Медицинская организация (получатель средств)</th>
+            <td>{{ contract.clinic_name }}</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Медицинская услуга</th>
+            <td>{{ contract.service_name }}</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Сумма кредита</th>
+            <td class="fw-bold">{{ contract.amount|floatformat:2 }} сом</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Годовая процентная ставка</th>
+            <td>{{ contract.interest_rate }} %</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Срок кредитования</th>
+            <td>{{ contract.term_months }} мес.</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Ежемесячный аннуитетный платёж</th>
+            <td class="fw-bold text-mc-primary">{{ contract.monthly_payment|floatformat:2 }} сом</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Общая сумма выплат / Переплата</th>
+            <td>{{ contract.total_payment|floatformat:2 }} сом (переплата: {{ contract.overpayment|floatformat:2 }} сом)</td>
+        </tr>
+        <tr>
+            <th class="bg-light">Дата оформления договора</th>
+            <td>{{ contract.created_at|date:"d.m.Y H:i" }}</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2 class="h6 fw-bold text-mc-primary mb-2">2. Целевое использование и порядок расчётов</h2>
+    <p class="small text-muted mb-4">
+        Кредитные средства перечисляются банком напрямую на расчётный счёт медицинской организации «{{ contract.clinic_name }}» после подтверждения договора Заёмщиком и подтверждения факта оказания услуги клиникой. Погашение кредита осуществляется Заёмщиком ежемесячно согласно графику платежей. Документ сформирован в учебных целях и не является реальным банковским договором.
+    </p>
+
+    <div class="row pt-3 border-top align-items-center">
+        <div class="col-md-6">
+            <div class="small text-muted">Статус подписания договора:</div>
+            {% if contract.is_signed %}
+                <span class="badge bg-success fs-6 mt-1">
+                    Подтверждён пациентом ({{ contract.signed_at|date:"d.m.Y H:i" }})
+                </span>
+            {% else %}
+                <span class="badge bg-warning text-dark fs-6 mt-1">Ожидает подтверждения пациентом</span>
+            {% endif %}
+        </div>
+        <div class="col-md-6 text-md-end mt-3 mt-md-0 no-print">
+            {% if can_sign %}
+                <form method="post" action="{% url 'credits:contract_sign' contract.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-mc-accent btn-lg">
+                        <i class="bi bi-check2-circle me-1"></i>Подтвердить договор
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

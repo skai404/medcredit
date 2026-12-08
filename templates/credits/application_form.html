@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Редактирование заявки{% else %}Оформление кредитной заявки{% endif %} — МедКредит{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="h3 fw-bold text-mc-primary mb-0">
+                {% if is_edit %}Редактирование заявки #{{ application.pk }}{% else %}Новая кредитная заявка{% endif %}
+            </h1>
+            <a href="{% url 'credits:patient_dashboard' %}" class="btn btn-outline-secondary btn-sm">К моим заявкам</a>
+        </div>
+
+        <div class="mc-card p-4">
+            <div class="alert alert-info small mb-4">
+                <i class="bi bi-info-circle me-1"></i>
+                Выберите медицинскую организацию и услугу, укажите сумму, срок и ваш ежемесячный доход (используются тестовые данные).
+            </div>
+
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">
+                        {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.clinic.id_for_label }}">{{ form.clinic.label }}</label>
+                        {{ form.clinic }}
+                        {% if form.clinic.errors %}<div class="text-danger small mt-1">{{ form.clinic.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.service.id_for_label }}">{{ form.service.label }}</label>
+                        {{ form.service }}
+                        {% if form.service.errors %}<div class="text-danger small mt-1">{{ form.service.errors|join:", " }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.requested_amount.id_for_label }}">{{ form.requested_amount.label }}</label>
+                        {{ form.requested_amount }}
+                        <div class="form-text">{{ form.requested_amount.help_text }}</div>
+                        {% if form.requested_amount.errors %}<div class="text-danger small mt-1">{{ form.requested_amount.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.term_months.id_for_label }}">{{ form.term_months.label }}</label>
+                        {{ form.term_months }}
+                        <div class="form-text">{{ form.term_months.help_text }}</div>
+                        {% if form.term_months.errors %}<div class="text-danger small mt-1">{{ form.term_months.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.monthly_income.id_for_label }}">{{ form.monthly_income.label }}</label>
+                        {{ form.monthly_income }}
+                        {% if form.monthly_income.errors %}<div class="text-danger small mt-1">{{ form.monthly_income.errors|join:", " }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-5 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.applicant_full_name.id_for_label }}">{{ form.applicant_full_name.label }}</label>
+                        {{ form.applicant_full_name }}
+                        {% if form.applicant_full_name.errors %}<div class="text-danger small mt-1">{{ form.applicant_full_name.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.applicant_phone.id_for_label }}">{{ form.applicant_phone.label }}</label>
+                        {{ form.applicant_phone }}
+                        {% if form.applicant_phone.errors %}<div class="text-danger small mt-1">{{ form.applicant_phone.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.applicant_passport.id_for_label }}">{{ form.applicant_passport.label }}</label>
+                        {{ form.applicant_passport }}
+                        {% if form.applicant_passport.errors %}<div class="text-danger small mt-1">{{ form.applicant_passport.errors|join:", " }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.document.id_for_label }}">{{ form.document.label }}</label>
+                        {{ form.document }}
+                        <div class="form-text">{{ form.document.help_text }}</div>
+                        {% if form.document.errors %}<div class="text-danger small mt-1">{{ form.document.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-medium" for="{{ form.patient_comment.id_for_label }}">{{ form.patient_comment.label }}</label>
+                        {{ form.patient_comment }}
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+                    <button type="submit" name="action" value="submit" class="btn btn-mc-accent px-4">
+                        <i class="bi bi-send me-1"></i>Отправить заявку в банк
+                    </button>
+                    {% if not is_edit or application.status == 'draft' %}
+                        <button type="submit" name="action" value="draft" class="btn btn-outline-secondary px-4">
+                            Сохранить черновик
+                        </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const servicesData = {{ services_json|safe }};
+    const clinicSelect = document.getElementById('{{ form.clinic.id_for_label }}');
+    const serviceSelect = document.getElementById('{{ form.service.id_for_label }}');
+    const amountInput = document.getElementById('{{ form.requested_amount.id_for_label }}');
+
+    if (!clinicSelect || !serviceSelect) return;
+
+    function refreshServices(preserveCurrent) {
+        const selectedClinicId = clinicSelect.value ? parseInt(clinicSelect.value, 10) : null;
+        const previousServiceId = serviceSelect.value;
+
+        serviceSelect.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Выберите медицинскую услугу';
+        serviceSelect.appendChild(placeholder);
+
+        servicesData.forEach((srv) => {
+            if (!selectedClinicId || srv.clinic_id === selectedClinicId) {
+                const opt = document.createElement('option');
+                opt.value = srv.id;
+                opt.textContent = srv.name + ' (' + Math.round(parseFloat(srv.price)) + ' сом)';
+                opt.dataset.price = srv.price;
+                if (preserveCurrent && String(srv.id) === String(previousServiceId)) {
+                    opt.selected = true;
+                }
+                serviceSelect.appendChild(opt);
+            }
+        });
+    }
+
+    clinicSelect.addEventListener('change', function () {
+        refreshServices(false);
+    });
+
+    serviceSelect.addEventListener('change', function () {
+        const selectedOpt = serviceSelect.options[serviceSelect.selectedIndex];
+        if (selectedOpt && selectedOpt.dataset.price && amountInput) {
+            amountInput.value = parseFloat(selectedOpt.dataset.price).toFixed(0);
+        }
+    });
+
+    refreshServices(true);
+})();
+</script>
+{% endblock %}

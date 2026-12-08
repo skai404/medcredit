@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Кабинет пациента — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Личный кабинет пациента</h1>
+        <p class="text-muted mb-0">Здравствуйте, {{ patient.full_name|default:user.username }}!</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'catalog:services_list' %}" class="btn btn-outline-primary">Выбрать услугу</a>
+        <a href="{% url 'credits:application_create' %}" class="btn btn-mc-accent">
+            <i class="bi bi-plus-lg me-1"></i>Подать заявку
+        </a>
+    </div>
+</div>
+
+<!-- Сводка -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Моих заявок</div>
+            <div class="fs-3 fw-bold text-mc-primary">{{ stats.total_apps }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Активных договоров</div>
+            <div class="fs-3 fw-bold text-mc-accent">{{ stats.active_contracts }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Оплачено по кредитам</div>
+            <div class="fs-4 fw-bold text-mc-primary">{{ stats.total_paid|floatformat:2 }} сом</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Остаток задолженности</div>
+            <div class="fs-4 fw-bold text-mc-accent">{{ stats.total_remaining|floatformat:2 }} сом</div>
+        </div>
+    </div>
+</div>
+
+<!-- Мои заявки -->
+<div class="mc-card overflow-hidden mb-4">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+        <h2 class="h6 fw-bold mb-0">Мои кредитные заявки</h2>
+        <a href="{% url 'credits:patient_payments_history' %}" class="small text-mc-accent fw-semibold">История платежей &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Клиника и услуга</th>
+                <th>Сумма / Срок</th>
+                <th>Статус</th>
+                <th>Дата</th>
+                <th class="text-end">Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for app in applications %}
+                <tr>
+                    <td class="fw-semibold">#{{ app.pk }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ app.service.name }}</div>
+                        <div class="small text-muted">{{ app.clinic.name }}</div>
+                    </td>
+                    <td>
+                        <div>{{ app.requested_amount|floatformat:0 }} сом</div>
+                        <div class="small text-muted">{{ app.term_months }} мес.</div>
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ app.status_badge_class }}">{{ app.get_status_display }}</span>
+                        {% if app.status == 'rejected' and app.rejection_reason %}
+                            <div class="small text-danger mt-1">Причина: {{ app.rejection_reason|truncatechars:60 }}</div>
+                        {% elif app.status == 'docs_required' %}
+                            <div class="small text-warning-emphasis mt-1">Необходимо прикрепить документы</div>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ app.created_at|date:"d.m.Y" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'credits:patient_application_detail' app.pk %}" class="btn btn-outline-primary btn-sm">
+                            Открыть
+                        </a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        У вас ещё нет заявок. <a href="{% url 'credits:application_create' %}">Оформите первую заявку</a>.
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

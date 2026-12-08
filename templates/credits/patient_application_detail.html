@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Заявка #{{ application.pk }} — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Кредитная заявка #{{ application.pk }}</h1>
+        <p class="text-muted mb-0">От {{ application.created_at|date:"d.m.Y H:i" }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if application.status == 'draft' or application.status == 'docs_required' %}
+            <a href="{% url 'credits:application_edit' application.pk %}" class="btn btn-mc-primary btn-sm">
+                <i class="bi bi-pencil me-1"></i>Редактировать / Отправить
+            </a>
+        {% endif %}
+        <a href="{% url 'credits:patient_dashboard' %}" class="btn btn-outline-secondary btn-sm">К моим заявкам</a>
+    </div>
+</div>
+
+<!-- Блок статуса и решения банка -->
+<div class="mc-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="small text-muted mb-1">Текущий статус заявки</div>
+            <span class="badge bg-{{ application.status_badge_class }} fs-6 px-3 py-2">{{ application.get_status_display }}</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if contract %}
+                <a href="{% url 'credits:contract_detail' contract.pk %}" class="btn btn-mc-primary">
+                    <i class="bi bi-file-earmark-text me-1"></i>Кредитный договор № {{ contract.contract_number }}
+                </a>
+                {% if contract.is_signed %}
+                    <a href="{% url 'credits:payment_schedule' contract.pk %}" class="btn btn-mc-accent">
+                        <i class="bi bi-calendar-check me-1"></i>График и оплата
+                    </a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if application.status == 'rejected' and application.rejection_reason %}
+        <div class="alert alert-danger mt-3 mb-0">
+            <strong>Причина отказа банка:</strong> {{ application.rejection_reason }}
+        </div>
+    {% elif application.status == 'docs_required' %}
+        <div class="alert alert-warning mt-3 mb-0">
+            <strong>Запрос сотрудника банка:</strong> {{ application.bank_comment|default:"Прикрепите дополнительные документы ниже." }}
+        </div>
+    {% elif application.bank_comment %}
+        <div class="alert alert-info mt-3 mb-0">
+            <strong>Комментарий банка:</strong> {{ application.bank_comment }}
+        </div>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="mc-card p-4 h-100">
+            <h2 class="h6 fw-bold text-mc-primary mb-3">Параметры заявки</h2>
+            <table class="table table-borderless table-sm mb-0">
+                <tr><td class="text-muted" style="width: 45%;">Клиника:</td><td class="fw-semibold">{{ application.clinic.name }}</td></tr>
+                <tr><td class="text-muted">Медицинская услуга:</td><td class="fw-semibold">{{ application.service.name }}</td></tr>
+                <tr><td class="text-muted">Стоимость услуги:</td><td>{{ application.service_price|floatformat:2 }} сом</td></tr>
+                <tr><td class="text-muted">Запрашиваемая сумма:</td><td class="fw-bold text-mc-primary">{{ application.requested_amount|floatformat:2 }} сом</td></tr>
+                <tr><td class="text-muted">Срок кредита:</td><td>{{ application.term_months }} мес.</td></tr>
+                <tr><td class="text-muted">Годовая ставка:</td><td>{{ application.interest_rate }}%</td></tr>
+                <tr><td class="text-muted">Ежемесячный доход:</td><td>{{ application.monthly_income|floatformat:2 }} сом</td></tr>
+                <tr><td class="text-muted">Заявитель:</td><td>{{ application.applicant_full_name }} ({{ application.applicant_phone }})</td></tr>
+                <tr><td class="text-muted">Паспорт (тест):</td><td>{{ application.applicant_passport|default:"—" }}</td></tr>
+                <tr><td class="text-muted">Услуга оказана клиникой:</td>
+                    <td>
+                        {% if application.clinic_service_confirmed %}
+                            <span class="badge bg-success">Подтверждено ({{ application.clinic_confirmed_at|date:"d.m.Y" }})</span>
+                        {% else %}
+                            <span class="badge bg-light text-dark border">Ожидает подтверждения</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="mc-card p-4 h-100">
+            <h2 class="h6 fw-bold text-mc-primary mb-3">Прикреплённые документы</h2>
+            <ul class="list-group list-group-flush mb-3">
+                {% if application.document %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-paperclip me-1"></i>Основной документ</span>
+                        <a href="{% url 'credits:download_main_doc' application.pk %}" target="_blank" class="btn btn-outline-primary btn-sm">Открыть</a>
+                    </li>
+                {% endif %}
+                {% for doc in extra_documents %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-file-earmark me-1"></i>{{ doc.title }}</span>
+                        <a href="{% url 'credits:download_extra_doc' application.pk doc.pk %}" target="_blank" class="btn btn-outline-primary btn-sm">Открыть</a>
+                    </li>
+                {% endfor %}
+                {% if not application.document and not extra_documents %}
+                    <li class="list-group-item px-0 text-muted small">Документы не прикреплены.</li>
+                {% endif %}
+            </ul>
+
+            {% if application.status == 'draft' or application.status == 'pending' or application.status == 'docs_required' %}
+                <form method="post" action="{% url 'credits:patient_upload_document' application.pk %}" enctype="multipart/form-data" class="border-top pt-3">
+                    {% csrf_token %}
+                    <h3 class="h6 fw-semibold mb-2">Дозагрузить документ</h3>
+                    <div class="mb-2">{{ extra_doc_form.title }}</div>
+                    <div class="mb-2">{{ extra_doc_form.file }}</div>
+                    <button type="submit" class="btn btn-mc-primary btn-sm w-100">Загрузить файл</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

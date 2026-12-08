@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Пользователь {{ target_user.username }} — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold text-mc-primary mb-0">Информация о пользователе</h1>
+    <div class="d-flex gap-2">
+        <a href="{% url 'accounts:admin_user_edit' target_user.pk %}" class="btn btn-mc-primary btn-sm">Редактировать</a>
+        <a href="{% url 'accounts:admin_users_list' %}" class="btn btn-outline-secondary btn-sm">Назад к списку</a>
+    </div>
+</div>
+
+<div class="mc-card p-4">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <h2 class="h6 fw-bold text-muted text-uppercase">Учётная запись</h2>
+            <p class="mb-1"><strong>Логин:</strong> @{{ target_user.username }}</p>
+            <p class="mb-1"><strong>Имя / ФИО:</strong> {{ target_user.get_full_name|default:"—" }}</p>
+            <p class="mb-1"><strong>Роль:</strong> {{ target_user.get_role_display }}</p>
+            <p class="mb-1"><strong>Email:</strong> {{ target_user.email|default:"—" }}</p>
+            <p class="mb-1"><strong>Телефон:</strong> {{ target_user.phone|default:"—" }}</p>
+            <p class="mb-0">
+                <strong>Статус:</strong>
+                {% if target_user.is_blocked %}
+                    <span class="badge bg-danger">Заблокирован</span>
+                {% else %}
+                    <span class="badge bg-success">Активен</span>
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="col-md-6">
+            {% if patient_profile %}
+                <h2 class="h6 fw-bold text-muted text-uppercase">Профиль пациента</h2>
+                <p class="mb-1"><strong>ФИО:</strong> {{ patient_profile.full_name }}</p>
+                <p class="mb-1"><strong>Паспорт (тест):</strong> {{ patient_profile.passport_number|default:"—" }}</p>
+                <p class="mb-1"><strong>Ежемесячный доход:</strong> {{ patient_profile.monthly_income }} сом</p>
+                <p class="mb-0"><strong>Адрес:</strong> {{ patient_profile.address|default:"—" }}</p>
+            {% elif clinic_profile %}
+                <h2 class="h6 fw-bold text-muted text-uppercase">Профиль клиники</h2>
+                <p class="mb-1"><strong>Название:</strong> {{ clinic_profile.name }}</p>
+                <p class="mb-1"><strong>Город и адрес:</strong> {{ clinic_profile.city }}, {{ clinic_profile.address }}</p>
+                <p class="mb-1"><strong>Телефон:</strong> {{ clinic_profile.phone }}</p>
+                <p class="mb-0"><strong>Направление:</strong> {{ clinic_profile.specialty|default:"—" }}</p>
+            {% else %}
+                <h2 class="h6 fw-bold text-muted text-uppercase">Дополнительно</h2>
+                <p class="text-muted mb-0">Дата регистрации: {{ target_user.date_joined|date:"d.m.Y H:i" }}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

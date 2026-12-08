@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}График платежей по договору {{ contract.contract_number }} — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">График платежей: договор № {{ contract.contract_number }}</h1>
+        <p class="text-muted mb-0">{{ contract.service_name }} &bull; {{ contract.clinic_name }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'credits:contract_detail' contract.pk %}" class="btn btn-outline-primary btn-sm">Договор</a>
+        {% if user.is_patient %}
+            <a href="{% url 'credits:patient_dashboard' %}" class="btn btn-outline-secondary btn-sm">В кабинет</a>
+        {% elif user.is_bank_officer %}
+            <a href="{% url 'credits:bank_application_detail' contract.application_id %}" class="btn btn-outline-secondary btn-sm">К заявке</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Сводка задолженности (Модуль 8) -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Общая сумма кредита (к возврату)</div>
+            <div class="fs-4 fw-bold text-mc-primary">{{ contract.total_payment|floatformat:2 }} сом</div>
+            <div class="small text-muted">Тело кредита: {{ contract.amount|floatformat:2 }} сом</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Оплаченная сумма</div>
+            <div class="fs-4 fw-bold text-success">{{ paid_amount|floatformat:2 }} сом</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Остаток долга</div>
+            <div class="fs-4 fw-bold text-mc-primary">{{ remaining_debt|floatformat:2 }} сом</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Следующий платёж</div>
+            {% if next_item %}
+                <div class="fs-5 fw-bold text-mc-accent">{{ next_item.amount|floatformat:2 }} сом</div>
+                <div class="small text-muted">до {{ next_item.due_date|date:"d.m.Y" }}</div>
+            {% else %}
+                <div class="fs-5 fw-bold text-success">Кредит погашен!</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if can_pay and next_item %}
+    <div class="mc-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3"
+         style="background-color: #e6f7f7;">
+        <div>
+            <strong>Очередной платёж №{{ next_item.installment_number }}</strong> от {{ next_item.due_date|date:"d.m.Y" }}:
+            <span class="fw-bold text-mc-primary">{{ next_item.amount|floatformat:2 }} сом</span>
+            <span class="small text-muted d-block">Демонстрационная оплата — реальное списание средств не производится.</span>
+        </div>
+        <form method="post" action="{% url 'credits:pay_installment' contract.pk next_item.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-mc-accent px-4 fw-semibold">
+                <i class="bi bi-credit-card me-1"></i>Оплатить платёж
+            </button>
+        </form>
+    </div>
+{% endif %}
+
+<!-- Таблица графика -->
+<div class="mc-card overflow-hidden mb-4">
+    <div class="p-3 border-bottom bg-white">
+        <h2 class="h6 fw-bold mb-0">График ежемесячных платежей</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>№</th>
+                <th>Дата платежа</th>
+                <th>Сумма платежа</th>
+                <th>Основной долг</th>
+                <th>Проценты</th>
+                <th>Остаток долга</th>
+                <th>Статус</th>
+                {% if can_pay %}<th class="text-end">Действие</th>{% endif %}
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in schedule_items %}
+                <tr class="{% if item.status == 'paid' %}table-success bg-opacity-10{% endif %}">
+                    <td class="fw-semibold">{{ item.installment_number }}</td>
+                    <td>{{ item.due_date|date:"d.m.Y" }}</td>
+                    <td class="fw-semibold">{{ item.amount|floatformat:2 }} сом</td>
+                    <td>{{ item.principal_part|floatformat:2 }} сом</td>
+                    <td>{{ item.interest_part|floatformat:2 }} сом</td>
+                    <td>{{ item.remaining_balance|floatformat:2 }} сом</td>
+                    <td>
+                        {% if item.status == 'paid' %}
+                            <span class="badge bg-success">Оплачен ({{ item.paid_at|date:"d.m.Y" }})</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">Ожидает оплаты</span>
+                        {% endif %}
+                    </td>
+                    {% if can_pay %}
+                        <td class="text-end">
+                            {% if item.status == 'pending' %}
+                                <form method="post" action="{% url 'credits:pay_installment' contract.pk item.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Оплатить</button>
+                                </form>
+                            {% else %}
+                                <span class="text-success small"><i class="bi bi-check-lg"></i></span>
+                            {% endif %}
+                        </td>
+                    {% endif %}
+                </tr>
+            {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">График ещё не сформирован.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- История платежей по договору -->
+<div class="mc-card overflow-hidden">
+    <div class="p-3 border-bottom bg-white">
+        <h2 class="h6 fw-bold mb-0">История оплат по договору</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>Дата и время</th>
+                <th>Номер операции (демо)</th>
+                <th>Платёж №</th>
+                <th>Сумма</th>
+                <th>Статус</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for p in payments %}
+                <tr>
+                    <td>{{ p.payment_date|date:"d.m.Y H:i" }}</td>
+                    <td><code>{{ p.transaction_reference }}</code></td>
+                    <td>{% if p.schedule_item %}№{{ p.schedule_item.installment_number }}{% else %}—{% endif %}</td>
+                    <td class="fw-semibold">{{ p.amount|floatformat:2 }} сом</td>
+                    <td><span class="badge bg-success">{{ p.get_status_display }}</span></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-muted text-center py-3">Платежей по этому договору пока нет.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

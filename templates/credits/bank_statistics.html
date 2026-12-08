@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Статистика банка — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Статистика кредитования</h1>
+        <p class="text-muted mb-0">Сводные показатели по заявкам, договорам и платежам</p>
+    </div>
+    <a href="{% url 'credits:bank_dashboard' %}" class="btn btn-outline-secondary btn-sm">&larr; К заявкам</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Пользователей / Клиник</div>
+            <div class="fs-3 fw-bold text-mc-primary">{{ stats.total_users }} / {{ stats.total_clinics }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Всего заявок</div>
+            <div class="fs-3 fw-bold text-mc-accent">{{ stats.total_applications }}</div>
+            <div class="small text-muted">Одобрено: {{ stats.approved_count }} &bull; Отклонено: {{ stats.rejected_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Сумма одобренных кредитов</div>
+            <div class="fs-4 fw-bold text-mc-primary">{{ stats.approved_sum|floatformat:2 }} сом</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Совершено платежей</div>
+            <div class="fs-3 fw-bold text-mc-accent">{{ stats.payments_count }}</div>
+            <div class="small text-muted">На сумму: {{ stats.payments_sum|floatformat:2 }} сом</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="mc-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-3">Распределение заявок по статусам</h2>
+            <canvas id="bankStatusChart" height="220"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="mc-card p-4 h-100">
+            <h2 class="h6 fw-bold mb-3">Последние выплаты клиникам</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Поручение</th>
+                        <th>Клиника</th>
+                        <th>Сумма</th>
+                        <th>Дата</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for p in recent_payouts %}
+                        <tr>
+                            <td><code>{{ p.payout_reference }}</code></td>
+                            <td class="small">{{ p.clinic.name }}</td>
+                            <td class="fw-semibold text-success">{{ p.amount|floatformat:0 }} сом</td>
+                            <td class="small text-muted">{{ p.created_at|date:"d.m.Y" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4" class="text-muted text-center py-3">Выплат пока нет.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ stats.status_chart_labels|json_script:"bank-status-labels" }}
+{{ stats.status_chart_values|json_script:"bank-status-values" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    const labels = JSON.parse(document.getElementById('bank-status-labels').textContent);
+    const values = JSON.parse(document.getElementById('bank-status-values').textContent);
+    const ctx = document.getElementById('bankStatusChart');
+    if (ctx && labels.length) {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Количество заявок',
+                    data: values,
+                    backgroundColor: '#0ea5a4',
+                    borderRadius: 6
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+    }
+})();
+</script>
+{% endblock %}

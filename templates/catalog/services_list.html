@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Каталог медицинских услуг — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Каталог медицинских услуг</h1>
+        <p class="text-muted mb-0">Выберите медицинскую услугу для расчёта или оформления кредита</p>
+    </div>
+    <a href="{% url 'credits:calculator' %}" class="btn btn-outline-primary">
+        <i class="bi bi-calculator me-1"></i>Кредитный калькулятор
+    </a>
+</div>
+
+<div class="mc-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Поиск по названию</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Имплантация, МРТ, операция...">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Клиника</label>
+            <select name="clinic" class="form-select">
+                <option value="">Все клиники</option>
+                {% for c in clinics %}
+                    <option value="{{ c.pk }}" {% if selected_clinic == c.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ c.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Категория</label>
+            <select name="category" class="form-select">
+                <option value="">Все</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-mc-primary w-100">Применить</button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3">
+    {% for service in services %}
+        <div class="col-md-6 col-lg-4">
+            <div class="mc-card p-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <a href="{% url 'catalog:clinic_detail' service.clinic.pk %}" class="small text-mc-accent fw-semibold text-decoration-none">
+                        {{ service.clinic.name }}
+                    </a>
+                    {% if service.category %}
+                        <span class="badge bg-light text-dark border">{{ service.category }}</span>
+                    {% endif %}
+                </div>
+                <h2 class="h6 fw-bold text-mc-primary mb-2">{{ service.name }}</h2>
+                <p class="small text-muted flex-grow-1 mb-3">{{ service.description|default:"Подробная консультация при обращении в клинику." }}</p>
+                {% if service.duration_info %}
+                    <div class="small text-muted mb-2"><i class="bi bi-clock me-1"></i>{{ service.duration_info }}</div>
+                {% endif %}
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                    <span class="fw-bold fs-5 text-mc-primary">{{ service.price|floatformat:0 }} сом</span>
+                    <div class="d-flex gap-1">
+                        <a href="{% url 'credits:calculator' %}?service={{ service.pk }}" class="btn btn-outline-secondary btn-sm">
+                            Расчёт
+                        </a>
+                        {% if user.is_authenticated and user.is_patient %}
+                            <a href="{% url 'credits:application_create' %}?service={{ service.pk }}" class="btn btn-mc-accent btn-sm">
+                                В кредит
+                            </a>
+                        {% elif not user.is_authenticated %}
+                            <a href="{% url 'accounts:login' %}" class="btn btn-mc-primary btn-sm">
+                                Оформить
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="mc-card p-4 text-center text-muted">Услуги по заданным параметрам не найдены.</div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

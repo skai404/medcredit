@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}МедКредит — целевое кредитование медицинских услуг{% endblock %}
+
+{% block content %}
+<section class="mc-hero p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge bg-teal mb-3 px-3 py-2">Кыргызстан &bull; Цифровая платформа</span>
+            <h1 class="display-6 fw-bold mb-3">Оплата медицинских услуг в кредит — быстро и прозрачно</h1>
+            <p class="lead opacity-90 mb-4">
+                «МедКредит» объединяет пациентов, медицинские клиники и банк в едином процессе: выберите лечение, рассчитайте платёж и оформите заявку онлайн.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'catalog:services_list' %}" class="btn btn-mc-accent btn-lg px-4">
+                    <i class="bi bi-list-ul me-1"></i>Каталог услуг
+                </a>
+                <a href="{% url 'credits:calculator' %}" class="btn btn-outline-light btn-lg px-4">
+                    <i class="bi bi-calculator me-1"></i>Кредитный калькулятор
+                </a>
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'accounts:register' %}" class="btn btn-light text-mc-primary btn-lg px-4 fw-semibold">
+                        Регистрация
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="bg-white text-dark rounded-4 p-4 shadow-sm">
+                <h2 class="h6 fw-bold text-mc-primary mb-3">Как получить медицинский кредит</h2>
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <span class="mc-step-badge flex-shrink-0">1</span>
+                    <div class="small"><strong>Выберите клинику и услугу</strong> — в каталоге {{ total_clinics }} клиник и {{ total_services }} услуг.</div>
+                </div>
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <span class="mc-step-badge flex-shrink-0">2</span>
+                    <div class="small"><strong>Подайте заявку онлайн</strong> — расчёт условий и автоматический скоринг за секунды.</div>
+                </div>
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <span class="mc-step-badge flex-shrink-0">3</span>
+                    <div class="small"><strong>Подтвердите договор</strong> — график платежей сформируется автоматически.</div>
+                </div>
+                <div class="d-flex align-items-start gap-3">
+                    <span class="mc-step-badge flex-shrink-0">4</span>
+                    <div class="small"><strong>Пройдите лечение</strong> — банк перечислит средства напрямую клинике.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Партнёрские клиники -->
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 fw-bold text-mc-primary mb-0">Медицинские организации</h2>
+        <a href="{% url 'catalog:clinics_list' %}" class="text-mc-accent fw-semibold text-decoration-none">
+            Все клиники &rarr;
+        </a>
+    </div>
+    <div class="row g-3">
+        {% for clinic in clinics %}
+            <div class="col-md-6 col-lg-3">
+                <div class="mc-card p-3 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge bg-primary-subtle text-primary">{{ clinic.city }}</span>
+                        <span class="small text-muted">{{ clinic.active_services_count }} усл.</span>
+                    </div>
+                    <h3 class="h6 fw-bold text-mc-primary mb-1">{{ clinic.name }}</h3>
+                    <p class="small text-muted mb-2">{{ clinic.specialty|default:"Медицинские услуги" }}</p>
+                    <p class="small flex-grow-1 mb-3">{{ clinic.description|truncatechars:100 }}</p>
+                    <div class="small text-muted mb-3">
+                        <i class="bi bi-geo-alt me-1"></i>{{ clinic.address }}
+                    </div>
+                    <a href="{% url 'catalog:clinic_detail' clinic.pk %}" class="btn btn-outline-primary btn-sm w-100">
+                        Подробнее
+                    </a>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12"><div class="mc-card p-4 text-muted text-center">Клиники пока не добавлены.</div></div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Популярные услуги -->
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 fw-bold text-mc-primary mb-0">Медицинские услуги</h2>
+        <a href="{% url 'catalog:services_list' %}" class="text-mc-accent fw-semibold text-decoration-none">
+            Весь каталог &rarr;
+        </a>
+    </div>
+    <div class="row g-3">
+        {% for service in services %}
+            <div class="col-md-6 col-lg-4">
+                <div class="mc-card p-4 h-100 d-flex flex-column">
+                    <div class="small text-mc-accent fw-semibold mb-1">{{ service.clinic.name }}</div>
+                    <h3 class="h6 fw-bold mb-2">{{ service.name }}</h3>
+                    <p class="small text-muted flex-grow-1 mb-3">{{ service.description|truncatechars:110 }}</p>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <div class="fw-bold text-mc-primary fs-5">{{ service.price|floatformat:0 }} сом</div>
+                        <div class="d-flex gap-1">
+                            <a href="{% url 'credits:calculator' %}?service={{ service.pk }}" class="btn btn-outline-secondary btn-sm">
+                                Расчёт
+                            </a>
+                            {% if user.is_authenticated and user.is_patient %}
+                                <a href="{% url 'credits:application_create' %}?service={{ service.pk }}" class="btn btn-mc-accent btn-sm">
+                                    Оформить
+                                </a>
+                            {% elif not user.is_authenticated %}
+                                <a href="{% url 'accounts:login' %}" class="btn btn-mc-primary btn-sm">
+                                    Оформить
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12"><div class="mc-card p-4 text-muted text-center">Услуги пока не добавлены.</div></div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Заявка #{{ application.pk }} — Кабинет клиники{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 fw-bold text-mc-primary mb-0">Заявка пациента #{{ application.pk }}</h1>
+    <a href="{% url 'credits:clinic_dashboard' %}" class="btn btn-outline-secondary btn-sm">К списку заявок</a>
+</div>
+
+<div class="mc-card p-4 mb-4">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <h2 class="h6 fw-bold text-muted text-uppercase">Сведения о пациенте и услуге</h2>
+            <p class="mb-1"><strong>Пациент:</strong> {{ application.applicant_full_name }}</p>
+            <p class="mb-1"><strong>Телефон:</strong> {{ application.applicant_phone }}</p>
+            <p class="mb-1"><strong>Услуга:</strong> {{ application.service.name }}</p>
+            <p class="mb-1"><strong>Стоимость услуги:</strong> {{ application.service_price|floatformat:2 }} сом</p>
+            <p class="mb-0"><strong>Сумма целевого кредита:</strong> {{ application.requested_amount|floatformat:2 }} сом</p>
+        </div>
+        <div class="col-md-6">
+            <h2 class="h6 fw-bold text-muted text-uppercase">Статус оформления</h2>
+            <p class="mb-2">
+                <strong>Статус заявки:</strong>
+                <span class="badge bg-{{ application.status_badge_class }}">{{ application.get_status_display }}</span>
+            </p>
+            <p class="mb-2">
+                <strong>Оказание услуги:</strong>
+                {% if application.clinic_service_confirmed %}
+                    <span class="badge bg-success">Подтверждено {{ application.clinic_confirmed_at|date:"d.m.Y H:i" }}</span>
+                {% else %}
+                    <span class="badge bg-secondary">Не подтверждено</span>
+                {% endif %}
+            </p>
+            {% if payout %}
+                <div class="alert alert-success small mb-0">
+                    Выплата от банка проведена: <strong>{{ payout.amount|floatformat:2 }} сом</strong>
+                    ({{ payout.payout_reference }}, {{ payout.created_at|date:"d.m.Y H:i" }}).
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if can_confirm_service %}
+        <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="small text-muted">
+                Договор подписан пациентом. После оказания медицинской услуги подтвердите факт выполнения, чтобы банк перечислил средства.
+            </div>
+            <form method="post" action="{% url 'credits:clinic_confirm_service' application.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-mc-accent px-4">
+                    <i class="bi bi-check2-circle me-1"></i>Подтвердить оказание услуги
+                </button>
+            </form>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

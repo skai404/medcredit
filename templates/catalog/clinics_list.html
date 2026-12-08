@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Каталог клиник — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Каталог медицинских клиник</h1>
+        <p class="text-muted mb-0">Партнёрские медицинские организации Кыргызстана</p>
+    </div>
+</div>
+
+<div class="mc-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small text-muted mb-1">Поиск по названию, направлению или адресу</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Например: стоматология, МРТ, Бишкек...">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Город</label>
+            <select name="city" class="form-select">
+                <option value="">Все города</option>
+                {% for c in cities %}
+                    <option value="{{ c }}" {% if selected_city == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-mc-primary w-100">Найти</button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3">
+    {% for clinic in clinics %}
+        <div class="col-md-6">
+            <div class="mc-card p-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge bg-teal">{{ clinic.specialty|default:"Клиника" }}</span>
+                    <span class="small text-muted">Услуг в каталоге: {{ clinic.active_services_count }}</span>
+                </div>
+                <h2 class="h5 fw-bold text-mc-primary mb-2">{{ clinic.name }}</h2>
+                <p class="text-muted small flex-grow-1 mb-3">{{ clinic.description|default:"Описание не указано." }}</p>
+                <div class="small mb-3">
+                    <div class="mb-1"><i class="bi bi-geo-alt text-mc-accent me-1"></i>{{ clinic.city }}, {{ clinic.address }}</div>
+                    <div><i class="bi bi-telephone text-mc-accent me-1"></i>{{ clinic.phone }}{% if clinic.email %} &bull; {{ clinic.email }}{% endif %}</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'catalog:clinic_detail' clinic.pk %}" class="btn btn-mc-primary btn-sm">
+                        Услуги клиники
+                    </a>
+                    <a href="{% url 'catalog:services_list' %}?clinic={{ clinic.pk }}" class="btn btn-outline-secondary btn-sm">
+                        Перейти в каталог
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="mc-card p-4 text-center text-muted">По вашему запросу клиники не найдены.</div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

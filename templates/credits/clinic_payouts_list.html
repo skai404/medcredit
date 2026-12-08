@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Полученные выплаты — Кабинет клиники{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Полученные выплаты (демо)</h1>
+        <p class="text-muted mb-0">{{ clinic.name }} &bull; Итого получено: <strong>{{ total_amount|floatformat:2 }} сом</strong></p>
+    </div>
+    <a href="{% url 'credits:clinic_dashboard' %}" class="btn btn-outline-secondary btn-sm">В кабинет клиники</a>
+</div>
+
+<div class="mc-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>Дата выплаты</th>
+                <th>Платёжное поручение</th>
+                <th>Заявка</th>
+                <th>Пациент / Услуга</th>
+                <th>Сумма</th>
+                <th>Примечание</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for p in payouts %}
+                <tr>
+                    <td class="small">{{ p.created_at|date:"d.m.Y H:i" }}</td>
+                    <td><code>{{ p.payout_reference }}</code></td>
+                    <td>#{{ p.application_id }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ p.application.applicant_full_name }}</div>
+                        <div class="small text-muted">{{ p.application.service.name }}</div>
+                    </td>
+                    <td class="fw-bold text-success">{{ p.amount|floatformat:2 }} сом</td>
+                    <td class="small text-muted">{{ p.note|default:"—" }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Выплат от банка пока не поступало.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

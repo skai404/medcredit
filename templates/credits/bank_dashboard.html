@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Панель сотрудника банка — МедКредит{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-mc-primary mb-1">Панель сотрудника банка</h1>
+        <p class="text-muted mb-0">Рассмотрение кредитных заявок, скоринг и выплаты клиникам</p>
+    </div>
+    <a href="{% url 'credits:bank_statistics' %}" class="btn btn-mc-primary">
+        <i class="bi bi-bar-chart-line me-1"></i>Статистика банка
+    </a>
+</div>
+
+<!-- Сводка -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">На рассмотрении</div>
+            <div class="fs-3 fw-bold text-mc-primary">{{ summary.pending_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Требуются документы</div>
+            <div class="fs-3 fw-bold text-warning-emphasis">{{ summary.docs_required_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card">
+            <div class="small text-muted">Готовы к выплате клинике</div>
+            <div class="fs-3 fw-bold text-mc-accent">{{ summary.ready_for_payout_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="mc-stat-card primary">
+            <div class="small text-muted">Всего поступило заявок</div>
+            <div class="fs-3 fw-bold text-mc-primary">{{ summary.total_count }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Фильтр -->
+<div class="mc-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1">Поиск</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="ФИО пациента, клиника или услуга...">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Фильтр по статусу</label>
+            <select name="status" class="form-select">
+                <option value="">Все статусы</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-mc-primary w-100">Применить</button>
+            <a href="{% url 'credits:bank_dashboard' %}" class="btn btn-outline-secondary">Сброс</a>
+        </div>
+    </form>
+</div>
+
+<div class="mc-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Заявитель</th>
+                <th>Клиника и услуга</th>
+                <th>Сумма / Срок</th>
+                <th>Скоринг</th>
+                <th>Статус</th>
+                <th class="text-end">Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for app in applications %}
+                <tr>
+                    <td class="fw-semibold">#{{ app.pk }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ app.applicant_full_name }}</div>
+                        <div class="small text-muted">Доход: {{ app.monthly_income|floatformat:0 }} сом</div>
+                    </td>
+                    <td>
+                        <div class="fw-medium">{{ app.service.name }}</div>
+                        <div class="small text-muted">{{ app.clinic.name }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ app.requested_amount|floatformat:0 }} сом</div>
+                        <div class="small text-muted">{{ app.term_months }} мес.</div>
+                    </td>
+                    <td>
+                        {% if app.scoring_score is not None %}
+                            <span class="badge bg-{{ app.scoring_badge_class }}">
+                                {{ app.scoring_score }} б. &bull; {{ app.get_scoring_recommendation_display }}
+                            </span>
+                        {% else %}
+                            <span class="text-muted small">Не рассчитан</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ app.status_badge_class }}">{{ app.get_status_display }}</span>
+                        {% if app.status == 'contract_signed' and app.clinic_service_confirmed %}
+                            <div class="small text-success fw-semibold mt-1">Услуга оказана &rarr; к выплате</div>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'credits:bank_application_detail' app.pk %}" class="btn btn-mc-primary btn-sm">
+                            Рассмотреть
+                        </a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Заявки не найдены.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

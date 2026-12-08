@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Профиль клиники — МедКредит{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="h3 fw-bold text-mc-primary mb-0">Профиль медицинской организации</h1>
+            <a href="{% url 'credits:clinic_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>В кабинет клиники
+            </a>
+        </div>
+
+        <div class="mc-card p-4">
+            <form method="post">
+                {% csrf_token %}
+                <div class="row">
+                    {% for field in form %}
+                        <div class="{% if field.name == 'description' or field.name == 'address' %}col-12{% else %}col-md-6{% endif %} mb-3">
+                            <label class="form-label fw-medium" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-mc-primary px-4">Сохранить изменения</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
